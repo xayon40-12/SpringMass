@@ -1,0 +1,14 @@
+name = "springmass"
+uuid = "f5261b32-1d93-45d0-9a7d-e7ae325febd4"
+version = "0.1.0"
+authors = ["xayon40-12 <touroux.nathan@gmail.com>"]
+
+[deps]
+GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Revise = "295af30f-e4ad-537b-8983-00126c2a3abe"
+
+[compat]
+GLMakie = "0.13.10"
+LinearAlgebra = "1.12.0"
+Revise = "3.14.2"
