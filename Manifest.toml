@@ -1670,7 +1670,7 @@ uuid = "3f19e933-33d8-53b3-aaab-bd5110c3b7a0"
 version = "17.7.0+0"
 
 [[deps.springmass]]
-deps = ["GLMakie", "LinearAlgebra"]
+deps = ["GLMakie", "LinearAlgebra", "Revise"]
 path = "."
 uuid = "f5261b32-1d93-45d0-9a7d-e7ae325febd4"
 version = "0.1.0"

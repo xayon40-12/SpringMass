@@ -28,7 +28,7 @@ function spring_force(pa, va, pb, vb, L0, k, c)
     return fs + fd
 end
 
-function compute_net_forces(P_flat, V_flat, anchor, k, c, L0_tri, L0_anchor, attached, air_damping, g)
+function compute_net_forces(P_flat, V_flat, anchor, k, c, L0_tri, L0_anchor, attached, air_damping, ground_damping, ground_stiffness, g)
     # Unpack flat 6-element vectors into 2D coordinates
     p1, p2, p3 = P_flat[1:2], P_flat[3:4], P_flat[5:6]
     v1, v2, v3 = V_flat[1:2], V_flat[3:4], V_flat[5:6]
@@ -67,8 +67,9 @@ function compute_net_forces(P_flat, V_flat, anchor, k, c, L0_tri, L0_anchor, att
         for (f, p, v) in zip([f1, f2, f3], [p1, p2, p3], [v1, v2, v3])
             depth = max(-20 - p[b], 0) + min(20 - p[b], 0)
             sd = abs(sign(depth))
-            f[b] += k * depth
-            f[a] += -c * sd * v[a]
+            f[b] += ground_stiffness * depth
+            f[a] += -ground_damping * sd * v[a]
+            f[b] += -ground_damping * sd * v[b]
         end
     end
 
@@ -80,12 +81,12 @@ end
 # ==========================================
 
 # Implicit Midpoint (Single-Stage Gauss-Legendre) Residual
-function gl1_residual(V_mid, P_curr, V_curr, anchor, dt, k, c, L0_tri, L0_anchor, m, attached, air_damping, g)
+function gl1_residual(V_mid, P_curr, V_curr, anchor, dt, k, c, L0_tri, L0_anchor, m, attached, air_damping, ground_damping, ground_stiffness, g)
     # P_mid = P_n + (dt/2) * V_mid
     P_mid = P_curr + (dt / 2.0) * V_mid
 
     # Evaluate forces at the midpoint
-    F_mid = compute_net_forces(P_mid, V_mid, anchor, k, c, L0_tri, L0_anchor, attached, air_damping, g)
+    F_mid = compute_net_forces(P_mid, V_mid, anchor, k, c, L0_tri, L0_anchor, attached, air_damping, ground_damping, ground_stiffness, g)
 
     # Residual: V_mid - V_n - (dt/(2m)) * F_mid = 0
     return V_mid - V_curr - (dt / (2.0 * m)) * F_mid
@@ -180,7 +181,7 @@ function main()
     # Fixed Physics Parameters
     m = 1.0
     dt = 1.0e-3
-    R = 15.0
+    R = 5.0
     L0_anchor = R
     L0_tri = sqrt(3) * R
 
@@ -208,6 +209,8 @@ function main()
         fig[3, 1],
         (label = "Stiffness (k)", range = 10.0 .^ range(1, 7, length = 1000), startvalue = 0.25e6, format = x -> "$(round(x, digits = 1))"),
         (label = "Air dapming (c)", range = 10.0 .^ range(-1, 3, length = 1000), startvalue = 1.0e0, format = x -> "$(round(x, digits = 1))"),
+        (label = "Ground dapming (c)", range = 10.0 .^ range(-1, 3, length = 1000), startvalue = 1.0e1, format = x -> "$(round(x, digits = 1))"),
+        (label = "Ground stiffness (c)", range = 10.0 .^ range(-1, 7, length = 1000), startvalue = 0.25e6, format = x -> "$(round(x, digits = 1))"),
         (label = "Gravity", range = 10.0 .^ range(-1, 7, length = 1000), startvalue = 1.0e2, format = x -> "$(round(x, digits = 1))")
     )
     k_obs = sg.sliders[1].value
@@ -245,10 +248,12 @@ function main()
         anchor_val = [anchor_obs[][1], anchor_obs[][2]]
         attached = ispressed(fig, Keyboard.space)
         air_damping = sg.sliders[2].value[]
-        g = sg.sliders[3].value[]
+        ground_damping = sg.sliders[3].value[]
+        ground_stiffness = sg.sliders[4].value[]
+        g = sg.sliders[5].value[]
 
         # Build residual closure function for Newton
-        res_func = (V) -> gl1_residual(V, P_curr, V_curr, anchor_val, dt, k_val, c_val, L0_tri, L0_anchor, m, attached, air_damping, g)
+        res_func = (V) -> gl1_residual(V, P_curr, V_curr, anchor_val, dt, k_val, c_val, L0_tri, L0_anchor, m, attached, air_damping, ground_damping, ground_stiffness, g)
 
         # Solve for V_mid using JFNK (using V_curr as initial guess)
         V_mid = newton_solve(res_func, V_curr)
